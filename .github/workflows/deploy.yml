@@ -1,0 +1,51 @@
+# Déploiement (poste A) : après une CI verte sur main (ou à la main), mise à jour de Container Apps
+# puis de la Function App. Connexion à Azure par OIDC avec une identité managée : aucun secret.
+# Le job passe par l'environnement GitHub « production » (relecteur obligatoire, dépôt public).
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    # ignoré tant que la variable CONTAINERAPP_NAME n'est pas définie (infrastructure pas encore créée)
+    if: vars.CONTAINERAPP_NAME != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Mise à jour de l'API (Container Apps)
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/api:${SHA}"
+          az containerapp update -n "${{ vars.CONTAINERAPP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" \
+            --image "$IMAGE" --set-env-vars "API_VERSION=${SHA::7}"
+      - name: Déploiement de la Function App (Flex Consumption)
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.FUNCTIONAPP_NAME }}
+          package: functions
+          sku: flexconsumption
+          remote-build: true
+      - name: Vérification
+        run: |
+          FQDN=$(az containerapp show -n "${{ vars.CONTAINERAPP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          curl -fsS --retry 5 --retry-delay 10 "https://$FQDN/version"

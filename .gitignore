@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Azure Functions / Azurite (réglages locaux et données de l'émulateur)
+functions/local.settings.json
+functions/.python_packages/
+__azurite_db*
+__blobstorage__/
+__queuestorage__/
+.azurite/
+
+# Secrets et variables d'environnement
+.env
+*.env
+*.pem
+
+# Données brutes (le jeu de données se télécharge, il ne se commite pas)
+model/data/
+
+# Divers
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
