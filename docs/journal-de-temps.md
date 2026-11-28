@@ -5,6 +5,7 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | Date | Membre | Tâche (code du plan) | Durée (h) | Blocage éventuel |
 |---|---|---|---|---|
 | 2026-11-28 | joseph | D1 — installation de l'environnement local | 0,5 | |
+| 2026-11-28 | joseph | D2 — fonction /api/recent | 0,5 | |
 
 ## Total par membre
 

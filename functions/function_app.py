@@ -13,7 +13,7 @@ Connexions par identité managée (DefaultAzureCredential) : aucune clé ni cha�
 import json
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import azure.functions as func
 
@@ -70,10 +70,66 @@ def worker(msg: func.QueueMessage) -> None:
 
 
 # --------------------------------------------------------------------------- recent (poste D)
+RECENT_LIMIT = 20
+RECENT_QUERY = (
+    f"SELECT TOP {RECENT_LIMIT} c.id, c.fileName, c.timestamp, c.prediction, "
+    "c.confidence, c.modelVersion, c.durationMs FROM c ORDER BY c.timestamp DESC"
+)
+_cosmos_container = None          # client Cosmos créé une seule fois, réutilisé entre les appels
+
+
+def _get_container():
+    """Conteneur Cosmos DB, connexion par identité managée (aucune clé)."""
+    global _cosmos_container
+    if _cosmos_container is None:
+        from azure.cosmos import CosmosClient
+        from azure.identity import DefaultAzureCredential
+
+        client = CosmosClient(os.environ["COSMOS_ENDPOINT"], credential=DefaultAzureCredential())
+        _cosmos_container = (client.get_database_client(os.getenv("COSMOS_DATABASE", "pipeline"))
+                             .get_container_client(os.getenv("COSMOS_CONTAINER", "inferences")))
+    return _cosmos_container
+
+
+def _fake_items() -> list[dict]:
+    """Données factices au format du contrat 5, pour tester en local sans Cosmos DB (FAKE_DATA=1)."""
+    import random
+
+    now = datetime.now(timezone.utc)
+    items = []
+    for i in range(RECENT_LIMIT):
+        name = f"exemple-{i:02d}.csv"
+        items.append({
+            "id": f"{name}:0x8DDFAKE{i:02d}",
+            "fileName": name,
+            "timestamp": (now - timedelta(minutes=3 * i)).isoformat(timespec="seconds"),
+            "prediction": random.choice(["oui", "non"]),
+            "confidence": round(random.uniform(0.5, 1.0), 2),
+            "modelVersion": "1.0.0",
+            "durationMs": random.randint(40, 400),
+        })
+    return items
+
+
+def _cors_headers() -> dict:
+    origin = os.getenv("ALLOWED_ORIGIN", "")
+    return {"Access-Control-Allow-Origin": origin} if origin else {}
+
+
 @app.function_name("recent")
 @app.route(route="recent", methods=["GET"], auth_level=func.AuthLevel.ANONYMOUS)
 def recent(req: func.HttpRequest) -> func.HttpResponse:
-    items: list[dict] = []
-    # TODO poste D : requête Cosmos DB « SELECT TOP 20 * FROM c ORDER BY c.timestamp DESC »
-    headers = {"Access-Control-Allow-Origin": os.getenv("ALLOWED_ORIGIN", "")}
-    return func.HttpResponse(json.dumps(items), mimetype="application/json", headers=headers)
+    """GET /api/recent : les 20 dernières inférences (contrat 5), les plus récentes en premier."""
+    try:
+        if os.getenv("FAKE_DATA") == "1":
+            items = _fake_items()
+        else:
+            # la clé de partition est /fileName : la requête doit parcourir toutes les partitions
+            items = list(_get_container().query_items(RECENT_QUERY, enable_cross_partition_query=True))
+        return func.HttpResponse(json.dumps(items), mimetype="application/json",
+                                 headers=_cors_headers())
+    except Exception:
+        logging.exception("Échec de la lecture des inférences récentes")
+        return func.HttpResponse(json.dumps({"error": "lecture des inférences impossible"}),
+                                 status_code=500, mimetype="application/json",
+                                 headers=_cors_headers())
