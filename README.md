@@ -71,7 +71,70 @@ comparées à une référence naïve, version du modèle (`model-1.0.0.joblib`).
 
 ## Déploiement pas à pas
 
-**À COMPLÉTER (poste A)** — voir `infra/deploy.sh`, puis la CI/CD (`.github/workflows/`).
+Le socle est créé une seule fois par le propriétaire de l'abonnement d'intégration, puis tout le
+code est déployé par GitHub Actions (aucun déploiement manuel du code).
+
+### 1. Socle Azure (une fois, poste A)
+
+```bash
+EQ=maje LOC=francecentral GH_REPO=Dknjr/pipeline-ml-azure bash infra/deploy.sh
+```
+
+Le script (commenté, relançable sans risque) crée, dans `rg-projet-maje` (étiquettes `projet=dscc`, `equipe=maje`) :
+
+| Ressource | Nom | Rôle |
+|---|---|---|
+| Cosmos DB (Free Tier) | `cosmos-maje` | base `pipeline`, conteneur `inferences` (clé `/fileName`) |
+| Compte de stockage | `stmajepipe` | conteneurs `input`, `output`, `rejected`, `models` ; file `inference-requests` ; site `$web` |
+| Log Analytics | `log-maje` | journaux, plafonné à 0,2 Go/jour |
+| Application Insights | `appi-maje` | télémétrie de l'API et des fonctions |
+| Environnement Container Apps | `cae-maje` | un seul environnement |
+| Container App | `api-maje` | API ML, image GHCR publique, 0 à 2 réplicas |
+| Function App (Flex Consumption) | `func-maje` (+ plan `ASP-rgprojetmaje-8ff5`) | dispatcher, worker, recent ; identité managée système |
+| Identité managée | `id-github-maje` | connexion OIDC de GitHub Actions, Contributor sur le seul groupe |
+
+Rôles de l'identité de `func-maje` : Storage Blob Data Owner, Storage Queue Data Contributor (stockage)
+et Cosmos DB Built-in Data Contributor. Aucune clé ni chaîne de connexion dans le code.
+
+Vérification :
+
+```bash
+az resource list -g rg-projet-maje --query "[].{nom:name, type:type}" -o table
+az identity federated-credential list -g rg-projet-maje --identity-name id-github-maje --query "[].subject" -o tsv
+curl -s https://$(az containerapp show -n api-maje -g rg-projet-maje --query properties.configuration.ingress.fqdn -o tsv | tr -d '\r')/version
+```
+
+```text
+repo:Dknjr/pipeline-ml-azure:environment:production
+repo:Dknjr@86850455/pipeline-ml-azure@1475610058:environment:production
+{"api_version":"1.0.0","model_version":null}
+```
+
+Deux federated credentials sont déclarées : GitHub peut présenter le sujet OIDC au format classique
+ou au format avec identifiants numériques (compte et dépôt) ; avec une seule, la connexion échoue
+(`AADSTS700213`).
+
+Étapes manuelles : budget de 25 $ avec alertes à 20, 50 et 80 % ; environnement GitHub `production`
+avec relecteur obligatoire.
+
+### 2. Déploiement continu (automatique)
+
+1. `ci.yml` (chaque push et pull request) : ruff, pytest ; sur `main`, image publiée sur GHCR
+   (`ghcr.io/dknjr/pipeline-ml-azure/api:1.0.0` et `:<sha>`).
+2. `deploy.yml` (après une CI verte sur `main`, approbation dans l'environnement `production`) :
+   connexion OIDC, mise à jour de `api-maje` avec l'image `:<sha>`, déploiement de `func-maje`,
+   puis vérification de `GET /version`.
+
+### 3. Abonnement Event Grid (après le premier déploiement du dispatcher)
+
+```bash
+az eventgrid event-subscription create -n blob-to-dispatcher \
+  --source-resource-id $(az storage account show -n stmajepipe -g rg-projet-maje --query id -o tsv) \
+  --endpoint-type azurefunction \
+  --endpoint $(az functionapp show -n func-maje -g rg-projet-maje --query id -o tsv)/functions/dispatcher \
+  --included-event-types Microsoft.Storage.BlobCreated \
+  --subject-begins-with /blobServices/default/containers/input/
+```
 
 ## Exemples
 
