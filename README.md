@@ -12,25 +12,54 @@ puis le résultat est stocké (`output/` + Cosmos DB) et affiché sur le tableau
 
 | Poste | Membre | Dossiers | Branche |
 |---|---|---|---|
-| A — Plateforme Azure, CI/CD, coûts | Hervé | `infra/`, `.github/workflows/`, `docs/` | `poste-a-plateforme` |
-| B — Modèle ML et API | Membre B | `model/`, `api/` | `poste-b-modele-api` |
-| C — Pipeline événementiel | Membre C | `functions/` (dispatcher, worker) | `poste-c-pipeline` |
-| D — Données, tableau de bord, observabilité | Membre D | `functions/` (recent), `web/`, `docs/kql/` | `poste-d-donnees-web` |
+| A — Plateforme Azure, CI/CD, coûts | Hervé | `infra/`, `.github/workflows/`, `docs/` | une branche par tâche (`a8-event-grid`…) |
+| B — Modèle ML et API | Arthur | `model/`, `api/` | `poste-b-modele-api` |
+| C — Pipeline événementiel | Mike-Brady | `functions/` (dispatcher, worker) | `poste-c-pipeline` |
+| D — Données, tableau de bord, observabilité | Joseph | `functions/` (recent), `web/`, `docs/kql/` | `poste-d-donnees-web` |
 
 ### Règles Git
 
-1. Cloner une fois : `git clone https://github.com/<compte>/pipeline-ml-azure.git`
-2. Se placer sur sa branche : `git switch poste-x-...`
-3. Travailler, puis `git add`, `git commit -m "..."`, `git push`.
-4. Ouvrir une **pull request vers `main`**, relue par un autre membre ; fusion seulement si la CI est verte.
-5. Récupérer régulièrement le travail des autres : `git switch main && git pull && git switch - && git merge main`.
+1. Cloner une fois : `git clone https://github.com/Dknjr/pipeline-ml-azure.git`
+2. Pour chaque tâche, partir de `main` à jour sur une branche courte nommée d'après le code du plan :
+   `git switch main && git pull && git switch -c a8-event-grid` (ou travailler sur sa branche de poste,
+   en la mettant à jour depuis `main` avant chaque pull request).
+3. Travailler, puis `git add`, `git commit -m "A8 : ..."`, `git push -u origin <branche>`.
+4. Ouvrir une **pull request vers `main`** (`gh pr create --base main --fill`), relue et approuvée par
+   un autre membre ; fusion seulement si la CI (`test`) est verte. La branche `main` est protégée.
+5. Après la fusion, revenir sur `main` à jour et supprimer la branche courte.
 
 Jamais de secret dans le dépôt (clé, chaîne de connexion, mot de passe) : pénalité de −2.
 Les réglages locaux vont dans `functions/local.settings.json` (ignoré par Git).
 
 ## Architecture
 
-**À COMPLÉTER** — schéma dans `docs/architecture.md` (ou image dans `docs/captures/`).
+```mermaid
+flowchart LR
+  A[Blob input/] -->|BlobCreated| B[Event Grid]
+  B --> C[Function dispatcher]
+  C -->|valide| D[(File inference-requests)]
+  C -->|invalide| R[Blob rejected/]
+  D --> E[Function worker]
+  D -.->|5 échecs| P[(File poison)]
+  E -->|POST /predict| F[API ML - Container Apps 0 à 2 réplicas]
+  E --> G[Blob output/]
+  E --> H[(Cosmos DB)]
+  H --> I[Function recent /api/recent]
+  I --> J[Tableau de bord $web]
+```
+
+Transverse : Application Insights (OpenTelemetry), GitHub Actions (CI/CD, OIDC), identités managées,
+budget et alertes.
+
+| Étape | Service | Détail |
+|---|---|---|
+| Dépôt | Blob Storage `stmajepipe/input` | fichier CSV (contrat 2) |
+| Événement | Event Grid (topic système du compte) | filtre `BlobCreated` + préfixe `input/` |
+| Validation | Function `dispatcher` | extension `.csv`, taille ≤ 1 Mo, en-tête ; sinon copie dans `rejected/` + motif |
+| File | Queue `inference-requests` | `maxDequeueCount` = 5, puis `inference-requests-poison` |
+| Inférence | Function `worker` → API `api-maje` | idempotent (nom du blob + ETag, upsert), délai d'expiration HTTP |
+| Résultats | `output/` + Cosmos DB `pipeline/inferences` | clé de partition `/fileName` |
+| Affichage | Function `recent` + site `$web` | 20 dernières inférences, actualisation toutes les 30 s |
 
 ## Choix de la région
 
@@ -114,44 +143,127 @@ Deux federated credentials sont déclarées : GitHub peut présenter le sujet OI
 ou au format avec identifiants numériques (compte et dépôt) ; avec une seule, la connexion échoue
 (`AADSTS700213`).
 
-Étapes manuelles : budget de 25 $ avec alertes à 20, 50 et 80 % ; environnement GitHub `production`
-avec relecteur obligatoire.
+Étapes manuelles : budget de 25 $ avec alertes à 20, 50 et 80 % (`docs/captures/budget-25usd.png`) ;
+environnement GitHub `production` avec relecteur obligatoire.
+
+### 1 bis. Configuration des applications (une fois, poste A)
+
+```bash
+EQ=maje bash infra/configure-apps.sh
+```
+
+Le script ajoute ce que le socle ne pouvait pas encore connaître :
+
+- paramètres de `func-maje` : `COSMOS_ENDPOINT`, `COSMOS_DATABASE`, `COSMOS_CONTAINER`, `API_URL`,
+  `ALLOWED_ORIGIN`, et CORS limité à l'origine du site `$web` ;
+- chaîne de connexion Application Insights de l'API (variable d'environnement de `api-maje`) ;
+- rôle Storage Blob Data Contributor de `id-github-maje` sur le compte de stockage, pour que le
+  déploiement publie `web/` dans `$web`.
+
+Il affiche les trois adresses utiles (Function App, site web, API). Ce ne sont pas des secrets.
 
 ### 2. Déploiement continu (automatique)
 
 1. `ci.yml` (chaque push et pull request) : ruff, pytest ; sur `main`, image publiée sur GHCR
    (`ghcr.io/dknjr/pipeline-ml-azure/api:1.0.0` et `:<sha>`).
 2. `deploy.yml` (après une CI verte sur `main`, approbation dans l'environnement `production`) :
-   connexion OIDC, mise à jour de `api-maje` avec l'image `:<sha>`, déploiement de `func-maje`,
-   puis vérification de `GET /version`.
+   connexion OIDC, mise à jour de `api-maje` avec l'image `:<sha>` (`API_VERSION` = SHA court),
+   déploiement de `func-maje`, publication de `web/` dans `$web`, puis vérification de `GET /version`.
+
+Preuves : `docs/captures/deploy-vert.png` (déploiement approuvé et vert) et
+`docs/captures/version-1ad6fd5.png` (`GET /version` renvoie le SHA du commit déployé).
 
 ### 3. Abonnement Event Grid (après le premier déploiement du dispatcher)
 
 ```bash
-az eventgrid event-subscription create -n blob-to-dispatcher \
-  --source-resource-id $(az storage account show -n stmajepipe -g rg-projet-maje --query id -o tsv) \
-  --endpoint-type azurefunction \
-  --endpoint $(az functionapp show -n func-maje -g rg-projet-maje --query id -o tsv)/functions/dispatcher \
-  --included-event-types Microsoft.Storage.BlobCreated \
-  --subject-begins-with /blobServices/default/containers/input/
+EQ=maje bash infra/eventgrid.sh
+```
+
+Le script vérifie d'abord que `dispatcher` est déployée, puis crée l'abonnement `blob-to-dispatcher`
+(topic système du compte de stockage, `Microsoft.Storage.BlobCreated`, préfixe
+`/blobServices/default/containers/input/`) et affiche son état :
+
+```text
+Nom                 Etat       Evenements                     Prefixe
+------------------  ---------  -----------------------------  ---------------------------------------
+blob-to-dispatcher  Succeeded  Microsoft.Storage.BlobCreated  /blobServices/default/containers/input/
 ```
 
 ## Exemples
 
-**À COMPLÉTER** — appel `curl https://<api>/predict`, événement Event Grid reçu, message de file.
+### Événement Event Grid reçu par `dispatcher`
+
+Forme de l'événement `BlobCreated` (identifiants abrégés) ; le dispatcher en lit `url`,
+`contentLength` et `eTag` :
+
+```json
+{
+  "topic": "/subscriptions/…/resourceGroups/rg-projet-maje/providers/Microsoft.Storage/storageAccounts/stmajepipe",
+  "subject": "/blobServices/default/containers/input/blobs/exemple.csv",
+  "eventType": "Microsoft.Storage.BlobCreated",
+  "eventTime": "2026-11-29T11:48:57Z",
+  "data": {
+    "api": "PutBlob",
+    "contentType": "text/csv",
+    "contentLength": 1024,
+    "eTag": "0x8DD…",
+    "blobType": "BlockBlob",
+    "url": "https://stmajepipe.blob.core.windows.net/input/exemple.csv"
+  }
+}
+```
+
+### Message déposé dans la file `inference-requests` (contrat 4)
+
+```json
+{"blobName": "exemple.csv", "etag": "0x8DD…", "size": 1024, "receivedAt": "2026-11-29T11:49:01Z"}
+```
+
+### Fichier invalide rejeté
+
+Test du 29/11 : `test-invalide.txt` déposé dans `input/` a été copié dans `rejected/`, avec le motif
+écrit à côté (`docs/captures/rejet-dispatcher.png`) :
+
+```bash
+az storage blob upload --account-name stmajepipe -c input -f test-invalide.txt -n test-invalide.txt --auth-mode key
+az storage blob list --account-name stmajepipe -c rejected --auth-mode key --query "[].name" -o tsv
+```
+
+```json
+{"blobName": "test-invalide.txt", "reason": "extension .txt refusée", "rejectedAt": "2026-11-29T11:49:22Z"}
+```
+
+### Appel de l'API
+
+**À COMPLÉTER (poste B)** — `curl -X POST https://<api>/predict -H "Content-Type: application/json" -d '{"features": [...]}'`
+et sa réponse, une fois le modèle publié.
 
 ## Observabilité
 
-**À COMPLÉTER (poste D)** — 3 requêtes KQL avec captures, métriques personnalisées, alerte déclenchée.
+Application Insights `appi-maje`, basé sur l'espace Log Analytics `log-maje` (plafond 0,2 Go/jour),
+reçoit la télémétrie OpenTelemetry de l'API et des fonctions. Métriques personnalisées envoyées par le
+worker (`functions/telemetry.py`) : `inferences_total` et `model_latency_ms`.
+
+Les 3 requêtes KQL (inférences par heure, 5 fichiers les plus lents, répartition des erreurs) sont dans
+[`docs/kql/README.md`](docs/kql/README.md).
+
+**À COMPLÉTER (poste D)** — captures des 3 requêtes et de l'alerte déclenchée.
 
 ## Restrictions Azure for Students rencontrées
 
 | Restriction | Message vu | Solution appliquée |
 |---|---|---|
-| **À COMPLÉTER** | | |
+| Régions autorisées limitées par une stratégie d'abonnement | déploiement refusé par la stratégie « Allowed resource deployment regions » | intersection des régions autorisées et des régions Flex Consumption (voir « Choix de la région ») ; `francecentral` |
+| Cosmos DB Free Tier souvent refusé selon la région | — (précaution : création réussie du premier coup) | Cosmos DB créé en premier dans `deploy.sh` pour valider la région avant tout le reste |
+| Pas de construction d'image dans Azure (`az acr build`) et ACR payant | `az acr build` refusé (vu au lab 5) | image construite par GitHub Actions et publiée sur GHCR (gratuit, dépôt public) |
+| Rôle Contributor de GitHub insuffisant pour attribuer des rôles | — (prévu par l'énoncé, évité par conception) | rôles créés une fois par le propriétaire (`deploy.sh`, `configure-apps.sh`) |
+| Crédit limité (100 $ pour 12 mois, tous cours confondus) | — | budget de 25 $ avec alertes, API à 0 réplica, plafond Log Analytics 0,2 Go/jour |
+| Azure CLI sous Windows (Git Bash) | `\r` en fin de valeur, chemins `/subscriptions/…` convertis | `tr -d '\r'` sur les sorties `-o tsv` et `MSYS_NO_PATHCONV=1` dans les scripts |
+| Sujet OIDC présenté avec identifiants numériques | `AADSTS700213` (vu au lab 5) | deux federated credentials (format classique et format numérique) |
 
 ## Livrables
 
 - Rapport de coûts : `docs/rapport-couts.md`
+- Captures : `docs/captures/`
 - Journal de temps : `docs/journal-de-temps.md`
 - Contrats d'interface : `docs/contrats.md`
