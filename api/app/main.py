@@ -46,6 +46,14 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="API d'inférence", version=API_VERSION, lifespan=lifespan)
 
+if os.getenv("APPLICATIONINSIGHTS_CONNECTION_STRING"):
+    # FastAPI est importé avant configure_azure_monitor() : la classe n'est donc pas instrumentée
+    # automatiquement. On instrumente l'application explicitement, sinon aucune requête HTTP
+    # (/predict, /health…) n'apparaît dans la table « requests » d'Application Insights.
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+    FastAPIInstrumentor.instrument_app(app)
+
 
 class PredictRequest(BaseModel):
     features: list[float] = Field(..., min_length=1, description="valeurs dans l'ordre du contrat 3")

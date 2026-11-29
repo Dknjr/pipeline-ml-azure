@@ -328,7 +328,7 @@ classe, durée de traitement).
 
 | Local (`FAKE_DATA=1`) | En ligne | `GET /api/recent` | Document Cosmos DB |
 |---|---|---|---|
-| ![Local](docs/captures/dashboard-local.png) | ![En ligne](docs/captures/d-dashboard-en-ligne.png) | ![curl](docs/captures/api-recent-curl.png) | ![Cosmos](docs/captures/cosmos-document.png) |
+| ![Local](docs/captures/d-dashboard-local.png) | ![En ligne](docs/captures/d-dashboard-en-ligne.png) | ![curl](docs/captures/d-api-recent-curl.png) | ![Cosmos](docs/captures/d-cosmos-document.png) |
 
 Fichiers de test : [`docs/exemples/`](docs/exemples/) (`exemple-maligne.csv`, `exemple-benigne.csv` :
 lignes réelles du jeu de données ; `exemple-invalide.txt` : rejeté par le dispatcher).
