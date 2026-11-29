@@ -266,13 +266,71 @@ Une entrée avec un mauvais nombre de valeurs renvoie **422** (et non une erreur
 ## Observabilité
 
 Application Insights `appi-maje`, basé sur l'espace Log Analytics `log-maje` (plafond 0,2 Go/jour),
-reçoit la télémétrie OpenTelemetry de l'API et des fonctions. Métriques personnalisées envoyées par le
-worker (`functions/telemetry.py`) : `inferences_total` et `model_latency_ms`.
+reçoit la télémétrie OpenTelemetry de l'API (`azure-monitor-opentelemetry`) et des trois fonctions.
 
-Les 3 requêtes KQL (inférences par heure, 5 fichiers les plus lents, répartition des erreurs) sont dans
-[`docs/kql/README.md`](docs/kql/README.md).
+### Métriques personnalisées
 
-**À COMPLÉTER (poste D)** — captures des 3 requêtes et de l'alerte déclenchée.
+Envoyées par le worker via [`functions/telemetry.py`](functions/telemetry.py) (`record_inference`,
+appelé après chaque appel à `POST /predict`) ; elles arrivent dans la table `customMetrics`.
+
+| Métrique | Type | Dimensions | Sens |
+|---|---|---|---|
+| `inferences_total` | compteur | `fileName`, `success` | +1 par appel à l'API (une ligne de CSV = une inférence) ; `success=false` en cas d'échec |
+| `model_latency_ms` | histogramme | `fileName` | durée de l'appel à `/predict`, inférences réussies uniquement |
+
+La télémétrie ne casse jamais le worker (exceptions interceptées) et ne fait rien en local sans
+`APPLICATIONINSIGHTS_CONNECTION_STRING`.
+
+![Métriques personnalisées](docs/captures/d-metriques-custom.png)
+
+### Requêtes KQL
+
+Texte complet des requêtes : [`docs/kql/README.md`](docs/kql/README.md).
+
+| Requête | Capture |
+|---|---|
+| 1. Inférences par heure | ![KQL 1](docs/captures/kql-1-inferences-par-heure.png) |
+| 2. Les 5 fichiers les plus lents | ![KQL 2](docs/captures/kql-2-fichiers-lents.png) |
+| 3. Répartition des codes HTTP par service | ![KQL 3](docs/captures/kql-3-codes-http.png) |
+
+### Alerte
+
+- Groupe d'actions `ag-maje` : notification par e-mail.
+- Règle `alerte-erreurs-api` (alerte de journal sur `appi-maje`, évaluée toutes les 15 min sur 15 min) :
+  se déclenche dès qu'une requête est en échec (`requests | where success == false`).
+- Déclenchée volontairement le 29/11 : fichier déposé alors que l'API n'avait pas encore de modèle
+  (`503`), donc 5 échecs du worker puis file `inference-requests-poison`.
+
+| Règle | Alerte déclenchée | E-mail reçu |
+|---|---|---|
+| ![Règle](docs/captures/d-alerte-regle.png) | ![Déclenchée](docs/captures/d-alerte-declenchee.png) | ![E-mail](docs/captures/d-alerte-email.png) |
+
+### Diagnostic avec KQL : exemple réel
+
+Lors du premier test de bout en bout, le tableau de bord restait vide. Les requêtes suivantes ont
+montré que le pipeline était bien relié (dispatcher → worker → API) et que seule l'absence de modèle
+bloquait (`HTTPStatusError … 503`) :
+
+```kql
+requests | where timestamp > ago(30m) | summarize count() by name, resultCode
+exceptions
+| where timestamp > ago(2h) and cloud_RoleName == "func-maje"
+| project timestamp, innermostType, innermostMessage
+```
+
+### Tableau de bord
+
+Page statique `web/` publiée dans `$web` par `deploy.yml` :
+https://stmajepipe.z28.web.core.windows.net — lit `GET /api/recent` (20 dernières inférences,
+CORS limité à l'origine du site) toutes les 30 s ; un tableau et deux graphiques (prédictions par
+classe, durée de traitement).
+
+| Local (`FAKE_DATA=1`) | En ligne | `GET /api/recent` | Document Cosmos DB |
+|---|---|---|---|
+| ![Local](docs/captures/dashboard-local.png) | ![En ligne](docs/captures/d-dashboard-en-ligne.png) | ![curl](docs/captures/api-recent-curl.png) | ![Cosmos](docs/captures/cosmos-document.png) |
+
+Fichiers de test : [`docs/exemples/`](docs/exemples/) (`exemple-maligne.csv`, `exemple-benigne.csv` :
+lignes réelles du jeu de données ; `exemple-invalide.txt` : rejeté par le dispatcher).
 
 ## Restrictions Azure for Students rencontrées
 
