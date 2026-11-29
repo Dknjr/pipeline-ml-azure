@@ -6,6 +6,8 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 |---|---|---|---|---|
 | 2026-11-28 | joseph | D1 — installation de l'environnement local | 0,5 | |
 | 2026-11-28 | joseph | D2 — fonction /api/recent | 0,5 | |
+| 2026-11-29 | Arthur | B1 — jeu de données, entraînement et métriques | 1,5 | PC lent (4 Go de RAM) |
+| 2026-11-29 | Arthur | B2 — API : modèle chargé, 422 si mauvais nombre de valeurs, test | 1 | |
 | 2026-11-29 | joseph | D3 — Création du tableau de bord | 0,5 | |
 | 2026-11-29 | joseph | D4 — telemetry.py + requêtes KQL | 0,6 | |
 | 2026-11-29 | joseph | D5 — tableau de bord branché sur func-maje | 0,5 | |
@@ -23,7 +25,6 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 
 
 ## Total par membre
-
 | Membre | Total (h) |
 |---|---|
 | Hervé | 7 |

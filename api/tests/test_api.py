@@ -42,3 +42,11 @@ def test_predict_missing_body(client):
 def test_health_and_version(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/version").json()["model_version"] == "test"
+
+
+def test_predict_wrong_feature_count(client):
+    model = FakeModel()
+    model.n_features_in_ = 3
+    main.state["model"] = model
+    r = client.post("/predict", json={"features": [1.0, 2.0]})
+    assert r.status_code == 422
