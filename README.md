@@ -66,8 +66,19 @@ la comparaison des deux listes échoue.
 
 ## Jeu de données et modèle
 
-**À COMPLÉTER (poste B)** — jeu de données (lien, licence), tâche, deux métriques sur le jeu de test
-comparées à une référence naïve, version du modèle (`model-1.0.0.joblib`).
+- **Jeu de données** : Breast Cancer Wisconsin (Diagnostic), UCI — licence CC BY 4.0 — 569 lignes, 30 mesures
+  numériques. Préparé par `python model/prepare_data.py` (copie incluse dans scikit-learn, rien à télécharger).
+- **Tâche** : classification binaire du diagnostic (`maligne` / `benigne`).
+- **Modèle** : RandomForest (200 arbres, graine 42), entraîné par
+  `python model/train.py --data model/data/breast_cancer.csv --target diagnostic`.
+- **Métriques sur le jeu de test (20 %)** — *mesuré* :
+
+| Modèle | F1 macro | AUC |
+|---|---|---|
+| RandomForest `model-1.0.0.joblib` | **0,9615** | **0,9942** |
+| Référence naïve (classe majoritaire) | 0,3871 | 0,5 |
+
+- **Version** : `model-1.0.0.joblib`, copié dans `api/model/` et embarqué dans l'image Docker.
 
 ## Déploiement pas à pas
 

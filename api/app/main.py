@@ -75,6 +75,10 @@ def predict(req: PredictRequest):
     model = state["model"]
     if model is None:
         raise HTTPException(status_code=503, detail="modèle non chargé")
+    expected = getattr(model, "n_features_in_", None)
+    if expected is not None and len(req.features) != expected:
+        raise HTTPException(status_code=422,
+                            detail=f"{expected} valeurs attendues, {len(req.features)} reçues")
     start = time.perf_counter()
     proba = model.predict_proba([req.features])[0]
     best = int(proba.argmax())
