@@ -32,13 +32,25 @@ customMetrics
 
 Capture : `docs/captures/kql-2-fichiers-lents.png`
 
+Variante sans métrique personnalisée (durée totale par fichier, lue dans le journal du worker
+« Inférence terminée <id> : <prédiction> (<durée> ms) ») — utile si des métriques ont été perdues :
+
+```kql
+traces
+| where message startswith "Inférence terminée"
+| parse message with "Inférence terminée " doc_id " : " prediction " (" duree_ms:real " ms)"
+| extend fichier = tostring(split(doc_id, ":")[0])
+| summarize duree_max_ms = max(duree_ms) by fichier, prediction
+| top 5 by duree_max_ms desc
+```
+
 ## 3. Répartition des codes HTTP (API et Function App)
 
 ```kql
 requests
 | summarize appels = count() by service = cloud_RoleName, code = resultCode
 | order by service asc, appels desc
-| render piechart
+| render columnchart kind=stacked
 ```
 
 Capture : `docs/captures/kql-3-codes-http.png`
