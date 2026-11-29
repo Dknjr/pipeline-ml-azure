@@ -10,6 +10,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Un seul déploiement à la fois : deux fusions rapprochées lançaient deux mises à jour simultanées
+# de api-maje (erreur ContainerAppOperationInProgress). Le second attend la fin du premier.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 permissions:
   id-token: write
   contents: read
