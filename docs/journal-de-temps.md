@@ -26,6 +26,10 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | joseph | D8 — section Observabilité du README, exemples dans docs/exemples/, retrait de test-d6-001.csv | 0,7 | |
 | 2026-11-29 | Arthur | B3 — déploiement vérifié sur Azure, exemple curl et capture dans le README | 1 | az CLI absent : URL lue dans le journal GitHub Actions |
 | 2026-11-29 | joseph | D9 — liens des captures corrigés, variante KQL 2, nouvelles captures | 0,7 | |
+| 2026-11-29 | Mike-Brady | C2 — dispatcher : validation (extension, taille, en-tête CSV du contrat 2), copie dans rejected/ avec motif | 1 | |
+| 2026-11-29 | Mike-Brady | C3 — worker : client HTTP partagé, délai d'expiration, /predict, output/, upsert Cosmos idempotent (contrat 5) ; PR #9 | 1,5 | Connexion GitHub impossible depuis Claude : PR ouverte depuis le navigateur |
+| 2026-11-29 | Mike-Brady | C5 — appel de record_inference après chaque appel à l'API (succès et échec) | 0,5 | telemetry.py pas encore fusionné : import protégé |
+| 2026-11-29 | Mike-Brady | C3 — délai d'expiration de l'API porté à 30 s, EXPECTED_COLUMNS dans configure-apps.sh | 0,5 | Démarrage à froid de l'API proche de 10 s |
 
 ## Total par membre
 | Membre | Total (h) |

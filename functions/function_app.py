@@ -40,7 +40,8 @@ MAX_FILE_BYTES = int(os.getenv("MAX_FILE_BYTES", str(1_000_000)))
 # n'est pas figée (variable vide), seul un en-tête non vide et sans doublon est exigé.
 EXPECTED_COLUMNS = [c.strip() for c in os.getenv("EXPECTED_COLUMNS", "").split(",") if c.strip()]
 HEADER_READ_BYTES = 8192
-API_TIMEOUT_SECONDS = float(os.getenv("API_TIMEOUT_SECONDS", "10"))
+# 30 s : le démarrage à froid de Container Apps (0 réplica au repos) a déjà pris près de 10 s.
+API_TIMEOUT_SECONDS = float(os.getenv("API_TIMEOUT_SECONDS", "30"))
 
 # Clients réutilisés d'une exécution à l'autre (créés une seule fois par instance).
 _http = httpx.Client(timeout=httpx.Timeout(API_TIMEOUT_SECONDS))
