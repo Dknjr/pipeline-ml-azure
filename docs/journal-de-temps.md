@@ -11,6 +11,8 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | joseph | D5 — tableau de bord branché sur func-maje | 0,5 | |
 | 2026-11-29 | joseph | D6 — publication du tableau de bord dans \$web par deploy.yml
  | 0,5 | |
+| 2026-11-29 | joseph | D6 — rétablit /api/recent (écrasé par la fusion #9), client Cosmos partagé | 0,5 | |
+
 
 ## Total par membre
 
