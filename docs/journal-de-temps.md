@@ -9,7 +9,8 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | joseph | D3 — Création du tableau de bord | 0,5 | |
 | 2026-11-29 | joseph | D4 — telemetry.py + requêtes KQL | 0,6 | |
 | 2026-11-29 | joseph | D5 — tableau de bord branché sur func-maje | 0,5 | |
-
+| 2026-11-29 | joseph | D6 — publication du tableau de bord dans \$web par deploy.yml
+ | 0,5 | |
 
 ## Total par membre
 
