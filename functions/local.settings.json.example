@@ -8,6 +8,8 @@
     "COSMOS_DATABASE": "pipeline",
     "COSMOS_CONTAINER": "inferences",
     "ALLOWED_ORIGIN": "http://localhost:5500",
-    "MAX_FILE_BYTES": "1000000"
+    "MAX_FILE_BYTES": "1000000",
+    "FAKE_DATA": "1",
+    "TELEMETRY_DEBUG": "1"
   }
 }
