@@ -19,9 +19,11 @@ API_FQDN=$(az containerapp show -n $API -g $RG --query properties.configuration.
 COSMOS_ENDPOINT=$(az cosmosdb show -n $COSMOS -g $RG --query documentEndpoint -o tsv)
 
 echo "== 2. Paramètres de la Function App et CORS limité au site"
+# Contrat 2 (docs/contrats.md) : les 30 colonnes du CSV, dans l'ordre, vérifiées par le dispatcher
+EXPECTED_COLUMNS="mean_radius,mean_texture,mean_perimeter,mean_area,mean_smoothness,mean_compactness,mean_concavity,mean_concave_points,mean_symmetry,mean_fractal_dimension,radius_error,texture_error,perimeter_error,area_error,smoothness_error,compactness_error,concavity_error,concave_points_error,symmetry_error,fractal_dimension_error,worst_radius,worst_texture,worst_perimeter,worst_area,worst_smoothness,worst_compactness,worst_concavity,worst_concave_points,worst_symmetry,worst_fractal_dimension"
 az functionapp config appsettings set -n $FUNC -g $RG -o none --settings \
   COSMOS_ENDPOINT=$COSMOS_ENDPOINT COSMOS_DATABASE=pipeline COSMOS_CONTAINER=inferences \
-  ALLOWED_ORIGIN=$ORIGIN API_URL=https://$API_FQDN
+  ALLOWED_ORIGIN=$ORIGIN API_URL=https://$API_FQDN EXPECTED_COLUMNS=$EXPECTED_COLUMNS
 az functionapp cors add -n $FUNC -g $RG --allowed-origins $ORIGIN -o none 2>/dev/null || echo "(origine CORS déjà présente)"
 
 echo "== 3. Télémétrie de l'API (Application Insights)"
