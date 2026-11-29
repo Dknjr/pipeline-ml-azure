@@ -9,16 +9,24 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | joseph | D3 — Création du tableau de bord | 0,5 | |
 | 2026-11-29 | joseph | D4 — telemetry.py + requêtes KQL | 0,6 | |
 | 2026-11-29 | joseph | D5 — tableau de bord branché sur func-maje | 0,5 | |
-| 2026-11-29 | joseph | D6 — publication du tableau de bord dans \$web par deploy.yml
- | 0,5 | |
+| 2026-11-29 | joseph | D6 — publication du tableau de bord dans \$web par deploy.yml | 0,5 | |
 | 2026-11-29 | joseph | D6 — rétablit /api/recent (écrasé par la fusion #9), client Cosmos partagé | 0,5 | |
+| 2026-11-24 | Hervé | Organisation — répartition des tâches de l'équipe | 0,5 | |
+| 2026-11-28 | Hervé | Organisation — squelette du dépôt, protection de main, invitations | 1 | |
+| 2026-11-28 | Hervé | A1 — régions autorisées, choix de francecentral | 0,5 | Régions restreintes par Azure for Students |
+| 2026-11-28 | Hervé | A2, A4, A5 — socle Azure (infra/deploy.sh), identités et rôles, connexion OIDC | 2 | Git Bash : fins de ligne \r dans les sorties az |
+| 2026-11-29 | Hervé | A6, A7 — CI/CD, environnement production, premier déploiement vérifié par /version | 1 | Avertissement Node 20 : actions mises à jour |
+| 2026-11-29 | Hervé | A3 — budget de 25 $ avec alertes | 0,5 | |
+| 2026-11-29 | Hervé | A2 — configure-apps.sh (paramètres, CORS, télémétrie), accès Azure de Joseph | 0,5 | Paramètres manquants signalés par D ; collage multi-lignes refusé par Git Bash |
+| 2026-11-29 | Hervé | A8 — abonnement Event Grid vers le dispatcher | 0,5 | |
+| 2026-11-29 | Hervé | A11 — relecture et fusion des PR #1 à #11, approbation des déploiements | 0,5 | |
 
 
 ## Total par membre
 
 | Membre | Total (h) |
 |---|---|
-| Hervé | |
+| Hervé | 7 |
 | Membre B | |
 | Membre C | |
 | Membre D | |
