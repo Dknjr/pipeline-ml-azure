@@ -44,6 +44,10 @@ jobs:
           package: functions
           sku: flexconsumption
           remote-build: true
+      - name: Publication du tableau de bord (site statique $web)
+        run: |
+          az storage blob upload-batch --account-name stmajepipe -s web -d '$web' \
+            --overwrite --auth-mode login
       - name: Vérification
         run: |
           FQDN=$(az containerapp show -n "${{ vars.CONTAINERAPP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" \
