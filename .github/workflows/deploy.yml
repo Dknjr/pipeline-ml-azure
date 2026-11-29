@@ -1,5 +1,5 @@
 # Déploiement (poste A) : après une CI verte sur main (ou à la main), mise à jour de Container Apps
-# puis de la Function App, puis publication du tableau de bord (web/) dans le conteneur $web. Connexion à Azure par OIDC avec une identité managée : aucun secret.
+# puis de la Function App. Connexion à Azure par OIDC avec une identité managée : aucun secret.
 # Le job passe par l'environnement GitHub « production » (relecteur obligatoire, dépôt public).
 name: deploy
 
@@ -9,6 +9,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+
+# Un seul déploiement à la fois : deux fusions rapprochées lançaient deux mises à jour simultanées
+# de api-maje (erreur ContainerAppOperationInProgress). Le second attend la fin du premier.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 permissions:
   id-token: write
@@ -44,14 +50,10 @@ jobs:
           package: functions
           sku: flexconsumption
           remote-build: true
-      - name: Publication du tableau de bord (web/ vers $web)
-        # ignoré tant que la variable STORAGE_ACCOUNT n'est pas définie ; rôle Storage Blob Data Contributor
-        # donné à l'identité GitHub par infra/configure-apps.sh (connexion par identité, aucune clé)
-        if: vars.STORAGE_ACCOUNT != ''
+      - name: Publication du tableau de bord (site statique $web)
         run: |
-          az storage blob upload-batch --account-name "${{ vars.STORAGE_ACCOUNT }}" --auth-mode login \
-            -d '$web' -s web --overwrite -o none
-          echo "Tableau de bord : $(az storage account show -n "${{ vars.STORAGE_ACCOUNT }}" --query primaryEndpoints.web -o tsv)"
+          az storage blob upload-batch --account-name stmajepipe -s web -d '$web' \
+            --overwrite --auth-mode login
       - name: Vérification
         run: |
           FQDN=$(az containerapp show -n "${{ vars.CONTAINERAPP_NAME }}" -g "${{ vars.RESOURCE_GROUP }}" \
