@@ -22,7 +22,7 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | Hervé | A2 — configure-apps.sh (paramètres, CORS, télémétrie), accès Azure de Joseph | 0,5 | Paramètres manquants signalés par D ; collage multi-lignes refusé par Git Bash |
 | 2026-11-29 | Hervé | A8 — abonnement Event Grid vers le dispatcher | 0,5 | |
 | 2026-11-29 | Hervé | A11 — relecture et fusion des PR #1 à #11, approbation des déploiements | 0,5 | |
-
+| 2026-11-29 | joseph | D7 — ajout de captures d'écrans | 0,7 | |
 
 ## Total par membre
 | Membre | Total (h) |
