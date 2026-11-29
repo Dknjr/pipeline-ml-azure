@@ -1,7 +1,7 @@
 // Tableau de bord (poste D) : lit /api/recent toutes les 30 s, met à jour le tableau et les graphiques.
 // Les URL ne sont pas des secrets. En local (page servie sur localhost), on appelle `func start` ;
-// sinon la Function App Azure (nom d'hôte : az functionapp show -n <func> -g <rg> --query defaultHostName).
-const PROD_API_BASE = "https://func-maje.azurewebsites.net";   // À REMPLACER à l'étape 5
+// sinon la Function App Azure func-maje (az functionapp show -n func-maje -g rg-projet-maje --query properties.defaultHostName).
+const PROD_API_BASE = "https://func-maje.azurewebsites.net";
 const LOCAL_API_BASE = "http://localhost:7071";
 const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const API_BASE = IS_LOCAL ? LOCAL_API_BASE : PROD_API_BASE;
