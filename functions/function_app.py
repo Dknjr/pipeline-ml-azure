@@ -252,7 +252,7 @@ def _fake_items() -> list[dict]:
             "id": f"{name}:0x8DDFAKE{i:02d}",
             "fileName": name,
             "timestamp": (now - timedelta(minutes=3 * i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "prediction": random.choice(["oui", "non"]),
+            "prediction": random.choice(["maligne", "benigne"]),
             "confidence": round(random.uniform(0.5, 1.0), 2),
             "modelVersion": "1.0.0",
             "durationMs": random.randint(40, 400),
