@@ -263,6 +263,7 @@ curl -s -X POST $API/predict -H "Content-Type: application/json" -d '{"features"
 
 Une entrée avec un mauvais nombre de valeurs renvoie **422** (et non une erreur 500).
 
+Capture : `docs/captures/predict-azure.png`.
 ## Observabilité
 
 Application Insights `appi-maje`, basé sur l'espace Log Analytics `log-maje` (plafond 0,2 Go/jour),
