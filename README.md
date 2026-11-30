@@ -6,8 +6,6 @@ Un fichier déposé dans `input/` est validé (Event Grid + fonction `dispatcher
 (`inference-requests`), traité par la fonction `worker` qui appelle l'API ML sur Container Apps,
 puis le résultat est stocké (`output/` + Cosmos DB) et affiché sur le tableau de bord.
 
-> Les sections marquées **À COMPLÉTER** correspondent au livrable L2 de l'énoncé.
-
 ## Équipe et organisation
 
 | Poste | Membre | Dossiers | Branche |
@@ -166,12 +164,30 @@ EQ=maje bash infra/configure-apps.sh
 Le script ajoute ce que le socle ne pouvait pas encore connaître :
 
 - paramètres de `func-maje` : `COSMOS_ENDPOINT`, `COSMOS_DATABASE`, `COSMOS_CONTAINER`, `API_URL`,
-  `ALLOWED_ORIGIN`, et CORS limité à l'origine du site `$web` ;
+  `ALLOWED_ORIGIN`, `EXPECTED_COLUMNS` (les 30 colonnes du contrat 2), et CORS limité à l'origine
+  du site `$web` ;
 - chaîne de connexion Application Insights de l'API (variable d'environnement de `api-maje`) ;
 - rôle Storage Blob Data Contributor de `id-github-maje` sur le compte de stockage, pour que le
   déploiement publie `web/` dans `$web`.
 
 Il affiche les trois adresses utiles (Function App, site web, API). Ce ne sont pas des secrets.
+Le script peut être relancé sans risque après une modification (il l'a été pour `EXPECTED_COLUMNS`).
+
+### 1 ter. Sondes de l'API (une fois, poste A)
+
+```bash
+EQ=maje bash infra/probes.sh
+```
+
+Le script vérifie d'abord que `GET /health` répond 200 (sinon une sonde liveness ferait redémarrer
+l'API en boucle), puis ajoute au conteneur de `api-maje` une sonde **liveness** (toutes les 30 s)
+et une sonde **readiness** (toutes les 10 s) sur `/health`, en conservant l'image, les variables,
+les ressources et l'échelle de 0 à 2 réplicas. Les déploiements suivants ne changent que l'image :
+les sondes restent en place.
+
+| Sondes en place | API à 0 réplica au repos |
+|---|---|
+| ![Sondes](docs/captures/a-sondes-health.png) | ![0 réplica](docs/captures/a-api-zero-replica.png) |
 
 ### 2. Déploiement continu (automatique)
 
