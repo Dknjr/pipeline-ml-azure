@@ -302,6 +302,20 @@ est visible : métrique `inferences_total` avec `success=false`, exception dans 
 l'échec définitif est journalisé au niveau `ERROR`. Le même scénario s'est produit en production le
 29/11 (API sans modèle, `503`) et a déclenché l'alerte `alerte-erreurs-api` (voir Observabilité).
 
+**Preuve dans Azure** (30/11, `stmajepipe`) : [`docs/exemples/test-poison-azure.csv`](docs/exemples/test-poison-azure.csv)
+a un en-tête conforme au contrat 2, donc le dispatcher l'accepte, mais sa première valeur vaut `abc` :
+la conversion en nombre échoue à chaque tentative du worker. Déposé à 14:55 UTC, il est arrivé dans
+`inference-requests-poison` après les 5 essais, sans aucun résultat dans `output/` ni dans Cosmos DB.
+La file contient aussi le message `test-d6-001.csv` du 29/11, l'échec réel cité ci-dessus.
+Dans la file poison, `DequeueCount` repart à 0 : le message y est réinséré comme neuf.
+
+```bash
+az storage message peek --account-name stmajepipe -q inference-requests-poison --num-messages 5 --auth-mode key \
+  --query "[].content" -o tsv | tr -d '\r' | while read -r c; do echo "$c" | base64 -d; echo; done
+```
+
+![Messages dans la file poison, aucun résultat produit](docs/captures/c-poison-azure.png)
+
 **Diagnostic et rejeu** une fois la cause corrigée (le message est déjà en base64 dans la file, on le
 remet tel quel) :
 
