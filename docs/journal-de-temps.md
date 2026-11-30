@@ -41,6 +41,6 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 |---|---|---|---|
 | Hervé | A — plateforme, CI/CD | 9 | 7 |
 | Arthur | B — modèle et API | 3 | 3,5 |
-| Mike-Brady | C — pipeline événementiel | 4 | 3,5 |
+| Mike-Brady | C — pipeline événementiel | 6 | 4,75 |
 | Joseph | D — données, tableau de bord, observabilité | 11 | 6,4 |
-| **Équipe** | | **27** | **20,4** |
+| **Équipe** | | **29** | **21,65** |
