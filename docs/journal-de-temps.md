@@ -33,14 +33,21 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-30 | Joseph | D10 — captures de l'alerte déclenchée, e-mail et codes HTTP par service | 0,7 | Règle d'alerte non créée au premier essai (extension scheduled-query) ; requêtes de l'API absentes d'App Insights (FastAPI non instrumenté), corrigé |
 | 2026-11-30 | Mike-Brady | C4 — retries et file poison : journal par tentative, scénario d'échec prouvé en local (5 essais puis inference-requests-poison), rejeu documenté | 1 | Python 3.14 non pris en charge par func : venv 3.12 ; az storage message renvoie une colonne par ligne en tsv (rejeu corrigé) |
 | 2026-11-30 | Mike-Brady | C7 — README : correspondance événement Event Grid / message du contrat 4 | 0,25 | |
+| 2026-11-29 | Hervé | A9 — README (architecture, déploiement, exemples, restrictions Azure for Students), capture du rejet | 1 | Capture poussée après la fusion de sa PR : récupérée sur une nouvelle branche (cherry-pick) |
+| 2026-11-29 | Hervé | A7 — un seul déploiement à la fois (concurrency dans deploy.yml) | 0,5 | ContainerAppOperationInProgress : deux déploiements simultanés après deux fusions rapprochées |
+| 2026-11-29 | Hervé | A11 — conflits du journal entre branches B et D résolus, relecture et fusion des PR #12 à #23 | 0,5 | Lignes ajoutées au même endroit du journal par deux branches |
+| 2026-11-30 | Hervé | A2 — relance de configure-apps.sh (EXPECTED_COLUMNS ajouté par C) | 0,25 | |
+| 2026-11-30 | Hervé | A — sondes liveness et readiness sur /health (infra/probes.sh), captures sondes et 0 réplica | 1 | Premier lancement arrêté : curl en échec pendant le démarrage à froid sous set -e ; nouvelles tentatives ajoutées |
+| 2026-11-30 | Hervé | C4 (appui) — file poison prouvée dans Azure : fichier de test, capture, README | 0,5 | Contenu des messages en base64 : décodé pour la capture |
+| 2026-11-30 | Hervé | A11 — relecture et fusion des PR #24 à #32, approbation des déploiements | 0,25 | |
 
 
 ## Total par membre
 
 | Membre | Poste | Séances | Total (h) |
 |---|---|---|---|
-| Hervé | A — plateforme, CI/CD | 9 | 7 |
+| Hervé | A — plateforme, CI/CD | 16 | 11 |
 | Arthur | B — modèle et API | 3 | 3,5 |
 | Mike-Brady | C — pipeline événementiel | 6 | 4,75 |
 | Joseph | D — données, tableau de bord, observabilité | 11 | 6,4 |
-| **Équipe** | | **29** | **21,65** |
+| **Équipe** | | **36** | **25,65** |
