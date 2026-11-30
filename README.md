@@ -323,6 +323,36 @@ Le rejeu est sans risque grâce à l'idempotence (`id` = `blobName:etag`, upsert
 les 5 tentatives : il faut alors corriger le fichier et le redéposer dans `input/`, ce qui produit un
 nouvel ETag et donc un nouveau message.
 
+### Tests de bout en bout sur Azure (C6)
+
+[`infra/tests-e2e.sh`](infra/tests-e2e.sh) dépose trois fichiers dans `input/` et vérifie le résultat
+attendu, avec un bilan PASS / FAIL (code de sortie 1 si un test échoue) :
+
+| Test | Fichier | Résultat attendu et vérifié |
+|---|---|---|
+| valide | `exemple-benigne.csv` | document dans Cosmos DB (lu via `/api/recent`), prédiction `benigne`, `output/<nom>.json`, rien dans `rejected/` |
+| invalide | `exemple-invalide.txt` | copie et `<nom>.reason.json` dans `rejected/` (motif « extension .txt refusée »), aucun message en file, rien en sortie |
+| poison | voir ci-dessous | message dans `inference-requests-poison` après au moins 2 min (5 tentatives), rien en sortie ni dans Cosmos DB |
+
+```bash
+EQ=maje bash infra/configure-apps.sh     # prérequis : à relancer d'abord (API_URL, EXPECTED_COLUMNS, Cosmos)
+EQ=maje bash infra/tests-e2e.sh          # les trois tests, environ 6 à 8 min
+EQ=maje bash infra/tests-e2e.sh valide invalide
+```
+
+Le cas poison se provoque de deux façons (`POISON_MODE`) :
+
+- `fichier` (défaut) : CSV au bon en-tête mais aux 30 valeurs non numériques. Le dispatcher l'accepte
+  (il ne contrôle que l'en-tête), le worker lève `ValueError` à chaque tentative. Aucun réglage Azure
+  n'est modifié.
+- `api` : fichier valide, mais `API_URL` de `func-maje` pointée vers `https://api-injoignable.invalid`
+  le temps du test, puis remise à sa valeur d'origine dès le message arrivé en poison (et aussi en cas
+  d'erreur ou de Ctrl+C, par un `trap EXIT`). Pendant ce temps, tout fichier déposé par un autre membre
+  échoue aussi. En cas de doute, `EQ=maje bash infra/configure-apps.sh` remet `API_URL` à la bonne valeur.
+
+Les fichiers de test portent un suffixe horaire (`e2e-valide-HHMMSS.csv`…) ; le message poison reste
+dans la file pour le diagnostic (rejeu : voir C4 ci-dessus).
+
 ### Appel de l'API
 Test du 29/11 sur l'API en production (`api-maje`, commit `539e011`), avec la 1re ligne du jeu de données
 (diagnostic réel : maligne) :
