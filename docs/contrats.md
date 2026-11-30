@@ -58,7 +58,7 @@ Clé d'idempotence : `blobName + ":" + etag`. 5 tentatives, puis `inference-requ
   "id": "clients-2026-12-01.csv:0x8DD...",
   "fileName": "clients-2026-12-01.csv",
   "timestamp": "2026-12-01T10:15:04Z",
-  "prediction": "oui",
+  "prediction": "maligne",
   "confidence": 0.82,
   "modelVersion": "1.0.0",
   "durationMs": 120
