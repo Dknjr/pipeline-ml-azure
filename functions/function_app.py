@@ -202,9 +202,27 @@ def build_document(doc_id: str, blob_name: str, results: list[dict], total_ms: f
     }
 
 
+MAX_DEQUEUE_COUNT = 5                   # doit rester égal à extensions.queues.maxDequeueCount (host.json)
+
+
 @app.function_name("worker")
 @app.queue_trigger(arg_name="msg", queue_name=QUEUE_NAME, connection="AzureWebJobsStorage")
 def worker(msg: func.QueueMessage) -> None:
+    """Toute exception relance le message (30 s plus tard) ; après 5 échecs, le runtime le déplace
+    dans inference-requests-poison, où il reste pour diagnostic et rejeu (voir README, C4)."""
+    try:
+        process(msg)
+    except Exception:
+        if (msg.dequeue_count or 0) >= MAX_DEQUEUE_COUNT:
+            logging.error("Échec définitif après %s tentatives, message déplacé dans %s-poison : %s",
+                          msg.dequeue_count, QUEUE_NAME, msg.get_body().decode("utf-8", "replace"))
+        else:
+            logging.warning("Échec de la tentative %s/%s, nouvel essai dans 30 s",
+                            msg.dequeue_count, MAX_DEQUEUE_COUNT)
+        raise
+
+
+def process(msg: func.QueueMessage) -> None:
     request = json.loads(msg.get_body().decode("utf-8"))
     blob_name = request["blobName"]
     doc_id = f"{blob_name}:{request['etag']}"                               # clé d'idempotence

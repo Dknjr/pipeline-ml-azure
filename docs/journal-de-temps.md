@@ -31,6 +31,8 @@ Une ligne par séance de travail. Chacun ajoute ses lignes ; le poste D fait les
 | 2026-11-29 | Mike-Brady | C5 — appel de record_inference après chaque appel à l'API (succès et échec) | 0,5 | telemetry.py pas encore fusionné : import protégé |
 | 2026-11-29 | Mike-Brady | C3 — délai d'expiration de l'API porté à 30 s, EXPECTED_COLUMNS dans configure-apps.sh | 0,5 | Démarrage à froid de l'API proche de 10 s |
 | 2026-11-30 | Joseph | D10 — captures de l'alerte déclenchée, e-mail et codes HTTP par service | 0,7 | Règle d'alerte non créée au premier essai (extension scheduled-query) ; requêtes de l'API absentes d'App Insights (FastAPI non instrumenté), corrigé |
+| 2026-11-30 | Mike-Brady | C4 — retries et file poison : journal par tentative, scénario d'échec prouvé en local (5 essais puis inference-requests-poison), rejeu documenté | 1 | Python 3.14 non pris en charge par func : venv 3.12 ; az storage message renvoie une colonne par ligne en tsv (rejeu corrigé) |
+| 2026-11-30 | Mike-Brady | C7 — README : correspondance événement Event Grid / message du contrat 4 | 0,25 | |
 
 
 ## Total par membre
