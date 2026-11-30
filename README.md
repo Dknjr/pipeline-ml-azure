@@ -246,6 +246,11 @@ Forme de l'événement `BlobCreated` (identifiants abrégés) ; le dispatcher en
 {"blobName": "exemple.csv", "etag": "0x8DD…", "size": 1024, "receivedAt": "2026-11-29T11:49:01Z"}
 ```
 
+Correspondance avec l'événement : `blobName` = fin de `data.url` après `/input/` (décodée),
+`etag` = `data.eTag`, `size` = `data.contentLength`, `receivedAt` = heure d'envoi par le dispatcher.
+Le runtime encode le message en base64 dans la file (c'est ce qu'attend le déclencheur du worker) ;
+`blobName:etag` sert de clé d'idempotence : un message rejoué réécrit le même document.
+
 ### Fichier invalide rejeté
 
 Test du 29/11 : `test-invalide.txt` déposé dans `input/` a été copié dans `rejected/`, avec le motif
@@ -259,6 +264,64 @@ az storage blob list --account-name stmajepipe -c rejected --auth-mode key --que
 ```json
 {"blobName": "test-invalide.txt", "reason": "extension .txt refusée", "rejectedAt": "2026-11-29T11:49:22Z"}
 ```
+
+### Échec répété du worker : nouvelles tentatives et file poison (C4)
+
+**Réglage** ([`functions/host.json`](functions/host.json)) : `maxDequeueCount` = 5 et
+`visibilityTimeout` = 30 s. Toute exception dans `worker` (API injoignable ou en 503, délai de 30 s
+dépassé, blob introuvable, CSV illisible) remet le message dans `inference-requests`, invisible
+pendant 30 s. Au 5e échec, le runtime le déplace dans **`inference-requests-poison`** et ne le
+traite plus. Rien n'est écrit dans `output/` ni dans Cosmos DB pour ce fichier : le tableau de bord
+ne l'affiche pas, et aucun document partiel n'existe.
+
+**Ce qui se passe, tentative par tentative** (test local du 30/11, Azurite + `func start`, `API_URL`
+pointé vers un port fermé pour simuler une API en panne, `exemple-benigne.csv` dans `input/`) :
+
+```text
+14:04:05  Traitement de test-poison.csv:0x1D6FD3699A111A0 (tentative 1)
+14:04:07  métriques : test-poison.csv success=False durée=2046.7 ms
+14:04:07  Échec de la tentative 1/5, nouvel essai dans 30 s
+14:04:08  Executed 'Functions.worker' (Failed) … httpx.ConnectError: [WinError 10061] …
+14:04:38  … (tentative 2)   →  Échec de la tentative 2/5
+14:05:12  … (tentative 3)   →  Échec de la tentative 3/5
+14:05:46  … (tentative 4)   →  Échec de la tentative 4/5
+14:06:20  … (tentative 5)
+14:06:22  Échec définitif après 5 tentatives, message déplacé dans inference-requests-poison : {"blobName": "test-poison.csv", …}
+14:06:22  Message has reached MaxDequeueCount of 5. Moving message to queue 'inference-requests-poison'.
+```
+
+État des files après le test : `inference-requests` vide, `inference-requests-poison` contient le
+message d'origine, intact :
+
+```json
+{"blobName": "test-poison.csv", "etag": "0x1D6FD3699A111A0", "size": 694, "receivedAt": "2026-11-30T14:04:04Z"}
+```
+
+Soit environ 2 min 20 s entre le dépôt et la mise en poison (5 essais espacés de 30 s). Chaque échec
+est visible : métrique `inferences_total` avec `success=false`, exception dans App Insights, et
+l'échec définitif est journalisé au niveau `ERROR`. Le même scénario s'est produit en production le
+29/11 (API sans modèle, `503`) et a déclenché l'alerte `alerte-erreurs-api` (voir Observabilité).
+
+**Diagnostic et rejeu** une fois la cause corrigée (le message est déjà en base64 dans la file, on le
+remet tel quel) :
+
+```bash
+ST="--account-name stmajepipe --auth-mode key"
+az storage message peek $ST -q inference-requests-poison --num-messages 32 -o table
+# rejouer un message : le lire, le remettre dans la file principale, le supprimer de la file poison
+read -r ID POP CONTENT <<< "$(az storage message get $ST -q inference-requests-poison --visibility-timeout 60 \
+  --query "[0].{i:id,p:popReceipt,c:content}" -o tsv | tr -d '\r')"
+az storage message put $ST -q inference-requests --content "$CONTENT" -o none
+az storage message delete $ST -q inference-requests-poison --id "$ID" --pop-receipt "$POP" -o none
+```
+
+Rejeu vérifié en local le 30/11 sur Azurite : le message repris est retraité par le worker comme une
+tentative 1 (compteur remis à zéro). `tr -d '\r'` est nécessaire sous Git Bash (fins de ligne de `az`).
+
+Le rejeu est sans risque grâce à l'idempotence (`id` = `blobName:etag`, upsert dans Cosmos DB,
+`output/` écrasé). Une erreur permanente (CSV aux valeurs non numériques, par exemple) épuise aussi
+les 5 tentatives : il faut alors corriger le fichier et le redéposer dans `input/`, ce qui produit un
+nouvel ETag et donc un nouveau message.
 
 ### Appel de l'API
 Test du 29/11 sur l'API en production (`api-maje`, commit `539e011`), avec la 1re ligne du jeu de données
