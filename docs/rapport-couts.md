@@ -52,5 +52,7 @@ Name              Location     Status
 NetworkWatcherRG  austriaeast  Succeeded
 ```
 
+![Preuve de suppression](captures/suppression.png)
+
 Aucun groupe `DefaultResourceGroup-*` ne reste. `NetworkWatcherRG` est créé automatiquement par Azure
 pour la surveillance réseau en Austria East, région du lab 5 ; il n'appartient pas au projet et ne coûte rien.
