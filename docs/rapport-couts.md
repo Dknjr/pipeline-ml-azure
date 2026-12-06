@@ -26,11 +26,24 @@ Le relevé n'a pas pu être fait à J15 : les ressources devaient être supprim�
 soutenance du 2 décembre, soit avant le 15e jour. Les quelques heures de décembre avant la suppression
 ajoutent au plus quelques centimes.
 
+### Relevé définitif (6 décembre 2026)
+
+Avec le filtre par étiquette `equipe = maje`, posée sur toutes les ressources le 30 novembre, du 30 novembre
+au 6 décembre : **0,07 €**, dont 0,06 € pour Azure Monitor (Application Insights, Log Analytics, alerte) et
+0,02 € pour le stockage, tout en France Central. La courbe s'arrête le 4 décembre, jour de la suppression :
+plus aucun coût n'est apparu ensuite.
+
+![Cost Analysis filtré sur l'étiquette equipe = maje, 30/11 au 06/12](captures/couts-final.png)
+
+**Coût total du projet : environ 0,19 €** (0,12 € en novembre en France Central, plus 0,07 € pour la
+période étiquetée ; le 30 novembre figure dans les deux relevés, soit un écart d'un centime au plus).
+
 ## Écart expliqué
 
-L'estimation initiale était de 0 à 1 $ ; le coût réel du projet est d'environ 0,12 €, dans la fourchette
-et très loin de l'enveloppe de 25 $. Les postes payants sont ceux prévus : le stockage (Blob, files,
-site `$web`) et quelques secondes d'exécution de Container Apps lors des appels à l'API. Tout le reste
+L'estimation initiale était de 0 à 1 $ ; le coût réel du projet est d'environ 0,19 €, dans la fourchette
+et très loin de l'enveloppe de 25 $. Les postes payants sont le stockage (Blob, files, site `$web`), quelques secondes d'exécution de
+Container Apps lors des appels à l'API, et Azure Monitor (télémétrie et alerte), un peu au-delà de
+l'estimation mais toujours de l'ordre du centime. Tout le reste
 est resté dans les offres gratuites : Functions Flex Consumption, Event Grid, Cosmos DB Free Tier,
 Application Insights sous le plafond de 0,2 Go/jour, et l'API à 0 réplica au repos.
 
