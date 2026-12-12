@@ -470,6 +470,8 @@ lignes réelles du jeu de données ; `exemple-invalide.txt` : rejeté par le dis
 
 ## Livrables
 
+- Rapport final (PDF, 4 pages) : [`docs/rapport-final.pdf`](docs/rapport-final.pdf)
+- Vidéo de démonstration (3 min 16 s) : [`docs/video/demo-pipeline-ml.mp4`](docs/video/demo-pipeline-ml.mp4)
 - Rapport de coûts : `docs/rapport-couts.md`
 - Captures : `docs/captures/`
 - Journal de temps : `docs/journal-de-temps.md`
